@@ -1,22 +1,18 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-cd ~/pictures/aktive
+source_dir="${TL_SOURCE_DIR:-$HOME/pictures/aktive}"
+dest_root="${TL_DEST_ROOT:-$HOME/export}"
 
-# Verzeichnis erstellen, in das die Dateien kopiert werden
-dest_dir="~/export/alte_dateien_$(date +%Y-%m-%d_%H-%M-%S)"
-mkdir "$dest_dir"
-
-# Neueste Dateien auswählen
-old_files=$(find . -maxdepth 1 -type f -mmin +5)
-
-# Wenn keine Dateien gefunden wurden, Skript beenden
-if [ -z "$old_files" ]; then
-  echo "Keine alten Dateien gefunden."
+if [[ ! -d "$source_dir" || ! -d "$dest_root" ]]; then
+  printf 'Source or destination directory is unavailable. Configure TL_SOURCE_DIR and TL_DEST_ROOT locally.\n' >&2
   exit 1
 fi
 
-# Dateien kopieren
-cp $old_files "$dest_dir"
+dest_dir="$dest_root/alte_dateien_$(date +%Y-%m-%d_%H-%M-%S)"
+mkdir -p "$dest_dir"
 
-# Dateien löschen
-rm $old_files
+# Copy only files older than five minutes; retain originals unless transfer is
+# explicitly verified by a later, separately configured workflow.
+find "$source_dir" -maxdepth 1 -type f -mmin +5 -print0 |
+  xargs -0 -r -I '{}' cp -- '{}' "$dest_dir/"
